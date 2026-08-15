@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>보험 상담 체크리스트</title>
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --card: #ffffff;
+    --accent: #2f6fed;
+    --accent-light: #e8f0fe;
+    --text: #1c2430;
+    --muted: #6b7684;
+    --border: #e3e7ee;
+    --done: #8f98a3;
+    --danger: #e5484d;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 24px;
+  }
+  .app {
+    max-width: 640px;
+    margin: 0 auto;
+  }
+  h1 {
+    font-size: 22px;
+    margin-bottom: 4px;
+  }
+  .subtitle {
+    color: var(--muted);
+    font-size: 13px;
+    margin-bottom: 20px;
+  }
+  .tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .tab-btn {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 13px;
+    cursor: pointer;
+    color: var(--muted);
+  }
+  .tab-btn.active {
+    background: var(--accent);
+    color: white;
+    border-color: var(--accent);
+  }
+  .section {
+    background: var(--card);
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .section h2 {
+    font-size: 15px;
+    margin: 0 0 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .progress-badge {
+    font-size: 12px;
+    color: var(--accent);
+    font-weight: normal;
+  }
+  .item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .item:last-child { border-bottom: none; }
+  .item input[type=checkbox] {
+    margin-top: 3px;
+    width: 18px;
+    height: 18px;
+    accent-color: var(--accent);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .item label {
+    flex: 1;
+    font-size: 14px;
+    cursor: pointer;
+    line-height: 1.4;
+  }
+  .item.done label {
+    color: var(--done);
+    text-decoration: line-through;
+  }
+  .item button.del {
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 16px;
+    padding: 0 4px;
+  }
+  .item button.del:hover { color: var(--danger); }
+  .add-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .add-row input {
+    flex: 1;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 14px;
+  }
+  .add-row button {
+    background: var(--accent-light);
+    color: var(--accent);
+    border: none;
+    border-radius: 8px;
+    padding: 8px 14px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: bold;
+  }
+  .notes {
+    width: 100%;
+    min-height: 100px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 14px;
+    font-family: inherit;
+    resize: vertical;
+  }
+  .footer-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 8px;
+  }
+  .reset-btn {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .customer-name {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: bold;
+    margin-bottom: 16px;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>📋 보험 상담 체크리스트</h1>
+  <div class="subtitle">상담 전 준비, 필요 서류, 고객 질문을 한 곳에서 관리하세요. 데이터는 이 브라우저에 자동 저장됩니다.</div>
+
+  <input type="text" class="customer-name" id="customerName" placeholder="고객명 / 상담 건명 입력">
+
+  <div id="sections"></div>
+
+  <div class="footer-row">
+    <button class="reset-btn" id="resetBtn">전체 초기화</button>
+    <span id="overallProgress" style="font-size:13px;color:var(--muted);"></span>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = "insurance_checklist_data_v1";
+
+const defaultData = {
+  customerName: "",
+  sections: [
+    {
+      title: "상담 전 준비사항",
+      items: [
+        { text: "고객 기본정보 확인 (이름, 생년월일, 연락처)", done: false },
+        { text: "기존 가입 보험 내역 파악", done: false },
+        { text: "상담 목적/니즈 사전 파악", done: false },
+        { text: "필요 상품 브로셔·설계안 준비", done: false }
+      ]
+    },
+    {
+      title: "필요 서류",
+      items: [
+        { text: "신분증 사본", done: false },
+        { text: "청약서", done: false },
+        { text: "가족관계증명서 (필요시)", done: false },
+        { text: "기존 보험 증권 (비교 시)", done: false },
+        { text: "자동이체 통장/카드 정보", done: false }
+      ]
+    },
+    {
+      title: "고객 질문 리스트",
+      items: [
+        { text: "월 예산은 어느 정도로 생각하시나요?", done: false },
+        { text: "가장 걱정되는 위험(질병/사고/노후)은 무엇인가요?", done: false },
+        { text: "기존 보험과 중복되는 보장이 있나요?", done: false },
+        { text: "보장 기간(만기)은 어느 정도를 원하시나요?", done: false }
+      ]
+    }
+  ],
+  notes: ""
+};
+
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  return JSON.parse(JSON.stringify(defaultData));
+}
+
+function saveData() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+let data = loadData();
+
+const customerNameInput = document.getElementById("customerName");
+customerNameInput.value = data.customerName || "";
+customerNameInput.addEventListener("input", () => {
+  data.customerName = customerNameInput.value;
+  saveData();
+});
+
+const sectionsEl = document.getElementById("sections");
+
+function render() {
+  sectionsEl.innerHTML = "";
+  data.sections.forEach((section, sIdx) => {
+    const doneCount = section.items.filter(i => i.done).length;
+    const sectionEl = document.createElement("div");
+    sectionEl.className = "section";
+
+    const h2 = document.createElement("h2");
+    h2.innerHTML = `<span>${section.title}</span><span class="progress-badge">${doneCount}/${section.items.length}</span>`;
+    sectionEl.appendChild(h2);
+
+    section.items.forEach((item, iIdx) => {
+      const itemEl = document.createElement("div");
+      itemEl.className = "item" + (item.done ? " done" : "");
+
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = item.done;
+      cb.id = `chk-${sIdx}-${iIdx}`;
+      cb.addEventListener("change", () => {
+        item.done = cb.checked;
+        saveData();
+        render();
+      });
+
+      const label = document.createElement("label");
+      label.htmlFor = cb.id;
+      label.textContent = item.text;
+
+      const delBtn = document.createElement("button");
+      delBtn.className = "del";
+      delBtn.textContent = "✕";
+      delBtn.addEventListener("click", () => {
+        section.items.splice(iIdx, 1);
+        saveData();
+        render();
+      });
+
+      itemEl.appendChild(cb);
+      itemEl.appendChild(label);
+      itemEl.appendChild(delBtn);
+      sectionEl.appendChild(itemEl);
+    });
+
+    const addRow = document.createElement("div");
+    addRow.className = "add-row";
+    const input = document.createElement("input");
+    input.placeholder = "새 항목 추가...";
+    const addBtn = document.createElement("button");
+    addBtn.textContent = "추가";
+    const addFn = () => {
+      const val = input.value.trim();
+      if (!val) return;
+      section.items.push({ text: val, done: false });
+      input.value = "";
+      saveData();
+      render();
+    };
+    addBtn.addEventListener("click", addFn);
+    input.addEventListener("keydown", e => { if (e.key === "Enter") addFn(); });
+    addRow.appendChild(input);
+    addRow.appendChild(addBtn);
+    sectionEl.appendChild(addRow);
+
+    sectionsEl.appendChild(sectionEl);
+  });
+
+  // notes section
+  const notesSection = document.createElement("div");
+  notesSection.className = "section";
+  notesSection.innerHTML = `<h2>메모</h2>`;
+  const textarea = document.createElement("textarea");
+  textarea.className = "notes";
+  textarea.placeholder = "상담 중 특이사항, 후속 조치 등을 메모하세요...";
+  textarea.value = data.notes || "";
+  textarea.addEventListener("input", () => {
+    data.notes = textarea.value;
+    saveData();
+  });
+  notesSection.appendChild(textarea);
+  sectionsEl.appendChild(notesSection);
+
+  // overall progress
+  const totalItems = data.sections.reduce((a, s) => a + s.items.length, 0);
+  const totalDone = data.sections.reduce((a, s) => a + s.items.filter(i => i.done).length, 0);
+  document.getElementById("overallProgress").textContent =
+    totalItems ? `전체 진행률: ${totalDone}/${totalItems} (${Math.round(totalDone/totalItems*100)}%)` : "";
+}
+
+document.getElementById("resetBtn").addEventListener("click", () => {
+  if (confirm("모든 체크와 메모를 초기화할까요? (항목 목록은 유지됩니다)")) {
+    data.sections.forEach(s => s.items.forEach(i => i.done = false));
+    data.notes = "";
+    saveData();
+    render();
+  }
+});
+
+render();
+</script>
+</body>
+</html>
